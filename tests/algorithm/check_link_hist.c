@@ -200,3 +200,21 @@ START_TEST(test_link_hist_integral_between_f6400) {
   #endif
 }
 END_TEST
+
+START_TEST(test_link_hist_compute_metric_zero_span) {
+  #ifdef DTLSR
+  LSTimeSeries ts;
+  double metric;
+  // The link comes up and goes down in the same millisecond, so the
+  // history spans no time at all
+  ts_init(&ts, LINK_UP, 100);
+  ts_toggle_state(&ts, 100);
+  metric = ts_compute_metric(&ts, 100);
+  ck_assert(!isnan(metric));
+  // A down link with no elapsed history has the same metric as one that
+  // has only ever been down
+  ts_init(&ts, LINK_DOWN, 100);
+  ck_assert_int_eq(double_eq(metric, ts_compute_metric(&ts, 100)), 1);
+  #endif
+}
+END_TEST

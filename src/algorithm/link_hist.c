@@ -85,6 +85,8 @@ double ts_weighted_average_uptime(LSTimeSeries *ts, unsigned long long now) {
   size_t first = (ts->front - 1) % TS_SIZE;
   // If full, we need to compute index to last element
   total = integral_between(ts->timestamps[last_idx(ts)], now, now);
+  // The history spans no time, so treat it like a single state
+  if (total == 0.0) return (double)link_state_to_bool(ts->curr_link_state);
   summation = integral_between(ts->timestamps[first], now, now);
   for (int i = 0; i > 2 - (int)ts->n_states; i -= 2) {
     int idx_left = (i + first - 2) % TS_SIZE;

@@ -31,6 +31,7 @@ TCase *case_link_hist(void) {
   tcase_add_test(tc, test_link_hist_weighted_average_uptime_f32_p3);
   tcase_add_test(tc, test_link_hist_integral_between_f32);
   tcase_add_test(tc, test_link_hist_integral_between_f6400);
+  tcase_add_test(tc, test_link_hist_compute_metric_zero_span);
   return tc;
 }
 
