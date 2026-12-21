@@ -2,6 +2,7 @@
 #include "algorithm/pathfind.h"
 #include "algorithm/pathfind_pi.h"
 
+#include <limits.h>
 #include <math.h>
 
 // Disgusting, but the Linux kernel uses this exact thing so oh well
@@ -53,15 +54,13 @@ MinHeap heap_init(DijkstraNode *nodes) {
   return h;
 }
 
-// Add short and double without risk of overflowing short
+// Add short and double, saturating at SHRT_MAX instead of overflowing short
 short s_d_safe_add(short s, double d) {
-  if (d >= (double)UINT16_MAX || s >= UINT16_MAX)
-    return UINT16_MAX;
-  short ds = (short)d;
-  short res = ds + s;
-  if (res < s)
-    return UINT16_MAX;
-  return res;
+  double res = (double)s + d;
+  // Written this way round so that a NaN metric also saturates
+  if (!(res < (double)SHRT_MAX))
+    return SHRT_MAX;
+  return (short)res;
 }
 
 int get_next_hop(Node *graph, DijkstraNode *nodes, int src_id, int dst_id,

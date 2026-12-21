@@ -284,6 +284,55 @@ START_TEST(test_pathfind_metric) {
 END_TEST
 
 /*
+ * Generate line graph whose path metrics do not fit in a short
+ * (seen S, opaque O)
+ *
+ *    10000  10000  10000  10000
+ * S1 ---- S2 ---- S3 ---- S4 ---- S5
+ * |
+ * |  50000
+ * O6
+ */
+START_TEST(test_pathfind_metric_saturates) {
+  Node graph[MAX_NODE_NUM];
+  graph_init(graph);
+  node_init(&graph[0], 2);
+  graph[0].neighbour_ids[0] = 2;
+  graph[0].neighbour_ids[1] = 6;
+  graph[0].neighbour_ips[0] = inet_addr("10.0.0.2");
+  graph[0].neighbour_ips[1] = inet_addr("10.0.4.6");
+  graph[0].link_statuses[0] = LINK_UP;
+  graph[0].link_statuses[1] = LINK_UP;
+  graph[0].link_metrics[0] = 10000;
+  graph[0].link_metrics[1] = 50000;
+  for (int i = 1; i < 4; i++) {
+    node_init(&graph[i], 2);
+    graph[i].neighbour_ids[0] = i;
+    graph[i].neighbour_ids[1] = i + 2;
+    graph[i].neighbour_ips[0] = inet_addr("10.0.0.1");
+    graph[i].neighbour_ips[1] = inet_addr("10.0.0.2");
+    graph[i].link_statuses[0] = LINK_UP;
+    graph[i].link_statuses[1] = LINK_UP;
+    graph[i].link_metrics[0] = 10000;
+    graph[i].link_metrics[1] = 10000;
+  }
+  node_init(&graph[4], 1);
+  graph[4].neighbour_ids[0] = 4;
+  graph[4].neighbour_ips[0] = inet_addr("10.0.0.1");
+  graph[4].link_statuses[0] = LINK_UP;
+  graph[4].link_metrics[0] = 10000;
+  graph[5].state = NODE_OPAQUE;
+  struct hop_dest next_hops[MAX_NODE_NUM];
+  memset(next_hops, 0, sizeof next_hops);
+  pathfind(graph, 1, next_hops);
+
+  // Paths costing over 40000 and 50000 saturate at the largest short
+  ck_assert_int_eq(next_hops[4].metric, INT16_MAX);
+  ck_assert_int_eq(next_hops[5].metric, INT16_MAX);
+}
+END_TEST
+
+/*
  * Generate long line graph
  * (seen S, opaque O)
  *
